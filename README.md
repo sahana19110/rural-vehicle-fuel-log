@@ -2,6 +2,8 @@
 **SIH 2026 Internal Practical Assessment**
 **Student:** SAHANA B · **Reg No:** 411723104038 · **Branch:** CSE PSVPEC (Year IV)
 
+👉 **🌐 Live Web Application Link:** [https://sahana19110.github.io/rural-vehicle-fuel-log/](https://sahana19110.github.io/rural-vehicle-fuel-log/)
+
 ---
 
 ## 📌 Problem Overview
@@ -100,8 +102,4 @@ To prove mathematical accuracy:
 ---
 
 ## 📄 Saved Slide Deck
-The 7-slide PDF presentation is pre-compiled in the repository root as `presentation.pdf`.
-To re-generate the PDF:
-```bash
-python generate_presentation.py
-```
+The 7-slide PDF presentation is pre-compiled in the repository root as `presentation.pdf`. You can view or download it directly from the dashboard or repository.
