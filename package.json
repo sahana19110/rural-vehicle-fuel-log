@@ -1,0 +1,24 @@
+{
+  "name": "rural-vehicle-fuel-log",
+  "version": "1.0.0",
+  "description": "SIH 2026 Practical Assessment - Rural Transport Vehicle Trip and Fuel Log",
+  "main": "index.html",
+  "scripts": {
+    "start": "npx serve -s . -p 8080",
+    "dev": "npx serve . -p 8080",
+    "pdf": "python generate_presentation.py"
+  },
+  "keywords": [
+    "sih2026",
+    "panchayat",
+    "vehicle-log",
+    "fuel-efficiency",
+    "threejs",
+    "webxr"
+  ],
+  "author": "SAHANA B (Reg 411723104038)",
+  "license": "MIT",
+  "dependencies": {
+    "serve": "^14.2.1"
+  }
+}

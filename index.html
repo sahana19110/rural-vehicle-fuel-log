@@ -1,0 +1,448 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Rural Transport Vehicle Trip & Fuel Log | SIH 2026 Assessment</title>
+  <meta name="description" content="Panchayat Rural Transport Vehicle Trip & Fuel Efficiency Logger with Deterioration Tracking and WebXR 3D Scene Visualizer.">
+  <link rel="stylesheet" href="styles.css">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet">
+  <!-- Three.js & Chart.js for 3D Scene and Visual Trend Graphs -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+</head>
+<body>
+  <div class="app-container">
+    <!-- Header -->
+    <header class="app-header">
+      <div class="header-branding">
+        <div class="logo-icon">🚛</div>
+        <div>
+          <h1>Rural Transport Vehicle Trip & Fuel Log</h1>
+          <p class="subtitle">Panchayat Fleet Management & Deterioration Early Warning System</p>
+        </div>
+      </div>
+      <div class="header-right">
+        <div class="header-badge">
+          <span class="badge sih-tag">SIH 2026 Practical Assessment</span>
+          <span class="badge user-tag">SAHANA B · Reg 411723104038</span>
+        </div>
+        <button id="theme-toggle-btn" class="btn-icon" title="Toggle Light/Dark Theme">🌙</button>
+      </div>
+    </header>
+
+    <!-- Navigation Tabs -->
+    <nav class="nav-tabs" role="tablist">
+      <button class="nav-btn active" data-tab="dashboard-tab" role="tab" aria-selected="true">
+        📊 Main Dashboard (Task 2)
+      </button>
+      <button class="nav-btn" data-tab="scene3d-tab" role="tab" aria-selected="false">
+        🌐 3D / WebXR Scene (Task 4)
+      </button>
+      <button class="nav-btn" data-tab="analytics-tab" role="tab" aria-selected="false">
+        📈 Deterioration Analytics
+      </button>
+      <button class="nav-btn" data-tab="audit-tab" role="tab" aria-selected="false">
+        🔍 Verification & Audit (Task 5)
+      </button>
+      <button class="nav-btn" data-tab="slides-tab" role="tab" aria-selected="false">
+        📄 Slide Deck (Task 6)
+      </button>
+    </nav>
+
+    <!-- TAB 1: MAIN DASHBOARD -->
+    <section id="dashboard-tab" class="tab-content active" role="tabpanel">
+      <!-- Executive Summary Cards -->
+      <div class="metrics-grid">
+        <div class="metric-card glass-card">
+          <div class="metric-header">
+            <span class="metric-title">Total Vehicles</span>
+            <span class="metric-icon">🚜</span>
+          </div>
+          <div class="metric-value" id="stat-total-vehicles">5</div>
+          <div class="metric-desc">Active Panchayat fleet units</div>
+        </div>
+        <div class="metric-card glass-card">
+          <div class="metric-header">
+            <span class="metric-title">Total Trips Logged</span>
+            <span class="metric-icon">📋</span>
+          </div>
+          <div class="metric-value" id="stat-total-trips">40</div>
+          <div class="metric-desc">Dataset journey records</div>
+        </div>
+        <div class="metric-card glass-card">
+          <div class="metric-header">
+            <span class="metric-title">Total Fuel Used</span>
+            <span class="metric-icon">⛽</span>
+          </div>
+          <div class="metric-value" id="stat-total-fuel">0.0 <small>L</small></div>
+          <div class="metric-desc">Total fuel consumed</div>
+        </div>
+        <div class="metric-card glass-card">
+          <div class="metric-header">
+            <span class="metric-title">Fleet Avg Efficiency</span>
+            <span class="metric-icon">⚡</span>
+          </div>
+          <div class="metric-value" id="stat-avg-efficiency">0.0 <small>km/L</small></div>
+          <div class="metric-desc">Fleet running benchmark</div>
+        </div>
+        <div class="metric-card glass-card alert-card">
+          <div class="metric-header">
+            <span class="metric-title">Deteriorated Flag</span>
+            <span class="metric-icon">⚠️</span>
+          </div>
+          <div class="metric-value warning-text" id="stat-deteriorating-vehicles">0</div>
+          <div class="metric-desc">Vehicles with >10% drop</div>
+        </div>
+      </div>
+
+      <!-- Controls: Live Search, Filters, Export & Active Count -->
+      <div class="controls-panel glass-panel">
+        <div class="search-box">
+          <span class="search-icon">🔍</span>
+          <input type="text" id="search-input" placeholder="Search by vehicle no, driver name, record ID, or notes..." aria-label="Search records">
+          <button id="clear-search" class="btn-clear" title="Clear search">✕</button>
+        </div>
+
+        <div class="filters-group">
+          <div class="filter-item">
+            <label for="vehicle-filter">Vehicle:</label>
+            <select id="vehicle-filter">
+              <option value="ALL">All Vehicles</option>
+            </select>
+          </div>
+
+          <div class="filter-item">
+            <label for="status-filter">Status:</label>
+            <select id="status-filter">
+              <option value="ALL">All Records</option>
+              <option value="NORMAL">Normal Efficiency</option>
+              <option value="DETERIORATED">Deterioration Warning</option>
+              <option value="AWKWARD">Awkward / Missing</option>
+            </select>
+          </div>
+
+          <button id="add-trip-btn" class="btn-primary">
+            ➕ Log New Trip
+          </button>
+          <button id="export-csv-btn" class="btn-action" title="Export filtered records to CSV">
+            📥 Export CSV
+          </button>
+        </div>
+
+        <!-- QUICK FILTER PILLS BAR -->
+        <div class="quick-pills-bar">
+          <span class="pills-label">Quick Filters:</span>
+          <button class="pill-btn active" data-pill="ALL">All Records <span class="pill-badge" id="pill-count-all">40</span></button>
+          <button class="pill-btn pill-danger" data-pill="DETERIORATED">🚨 Deteriorated <span class="pill-badge" id="pill-count-deteriorated">1</span></button>
+          <button class="pill-btn pill-warning" data-pill="AWKWARD">⚠️ Awkward / Missing <span class="pill-badge" id="pill-count-awkward">2</span></button>
+          <button class="pill-btn" data-pill="TN-45-A-1024">🚜 TN-45-A-1024</button>
+          <button class="pill-btn" data-pill="TN-45-B-3001">🚚 TN-45-B-3001</button>
+          <button class="pill-btn" data-pill="TN-45-C-5002">🚛 TN-45-C-5002</button>
+        </div>
+
+        <!-- EXPLICIT RECORD COUNT BADGE (TASK 2 MANDATE) -->
+        <div class="record-counter">
+          <span class="counter-pulse"></span>
+          <span id="record-count-text">Showing <strong>40</strong> of <strong>40</strong> records</span>
+        </div>
+      </div>
+
+      <!-- Main Data Table Container -->
+      <div class="table-container glass-panel">
+        <div id="table-loading" class="state-overlay hidden">
+          <div class="spinner"></div>
+          <p>Loading trip logs...</p>
+        </div>
+
+        <div id="table-empty" class="state-overlay hidden">
+          <div class="state-icon">🔎</div>
+          <h3>No matching records found</h3>
+          <p>Try adjusting your search criteria or resetting filters.</p>
+          <button id="reset-filters-btn" class="btn-secondary">Reset All Filters</button>
+        </div>
+
+        <table class="data-table" id="trips-table">
+          <thead>
+            <tr>
+              <th>Record ID</th>
+              <th>Vehicle No</th>
+              <th>Trip Date</th>
+              <th>Distance (km)</th>
+              <th>Fuel (L)</th>
+              <th>Driver</th>
+              <th>Efficiency (km/L)</th>
+              <th>Status</th>
+              <th>Actions</th>
+            </tr>
+          </thead>
+          <tbody id="trips-tbody">
+            <!-- Rows injected dynamically -->
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- TAB 2: 3D / WebXR SCENE (TASK 4) -->
+    <section id="scene3d-tab" class="tab-content" role="tabpanel">
+      <div class="scene-header">
+        <div>
+          <h2>Task 4: Interactive 3D & WebXR Telemetry Scene</h2>
+          <p>Key vehicle statistics floating in 3D space. Displays anchored metrics using single-instanced objects and 5-second interval dataset refreshing.</p>
+        </div>
+        <div class="scene-controls-bar">
+          <button id="cam-fleet-btn" class="btn-secondary" title="Fleet Overview Orbit View">
+            🚁 Fleet View
+          </button>
+          <button id="cam-top-btn" class="btn-secondary" title="Top-Down Map View">
+            🗺️ Top View
+          </button>
+          <button id="cam-driver-btn" class="btn-secondary" title="Driver Perspective POV">
+            🚘 Driver POV
+          </button>
+          <button id="toggle-fallback-btn" class="btn-primary">
+            🖥️ Toggle 2D HUD Fallback
+          </button>
+          <button id="reset-camera-btn" class="btn-secondary">
+            🔄 Reset Camera
+          </button>
+        </div>
+      </div>
+
+      <div class="scene-workspace">
+        <div class="viewport-wrapper glass-panel">
+          <!-- Live performance monitor overlay (Task 5 requirement) -->
+          <div class="perf-overlay">
+            <div class="perf-item"><span class="perf-label">Target Mode:</span> <span id="perf-target-mode">Three.js WebGL 3D</span></div>
+            <div class="perf-item"><span class="perf-label">Frame Rate (FPS):</span> <span id="perf-fps" class="perf-val">60</span></div>
+            <div class="perf-item"><span class="perf-label">Object Count:</span> <span id="perf-objects" class="perf-val">12</span></div>
+            <div class="perf-item"><span class="perf-label">Data Refresh:</span> <span id="perf-refresh">Interval Active (5s)</span></div>
+          </div>
+
+          <!-- 3D Canvas -->
+          <div id="canvas-container"></div>
+
+          <!-- 2D HUD Fallback Container (Task 5 requirement) -->
+          <div id="fallback-2d-hud" class="fallback-hud hidden">
+            <div class="hud-banner">⚠️ 2D Fallback Mode Active (WebXR / Camera Offline or Toggled)</div>
+            <div class="hud-vehicles-grid" id="hud-cards-container">
+              <!-- Rendered via JS -->
+            </div>
+          </div>
+        </div>
+
+        <!-- Selected Vehicle Inspector Sidebar -->
+        <div class="vehicle-inspector glass-panel">
+          <h3>Vehicle Telemetry Marker</h3>
+          <div class="vehicle-select-box">
+            <label for="scene-vehicle-select">Select Vehicle Marker:</label>
+            <select id="scene-vehicle-select">
+              <!-- Options injected -->
+            </select>
+          </div>
+
+          <div id="inspector-details" class="inspector-card">
+            <!-- Dynamic Telemetry -->
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 3: DETERIORATION ANALYTICS -->
+    <section id="analytics-tab" class="tab-content" role="tabpanel">
+      <div class="section-title">
+        <h2>Fleet Fuel Efficiency Deterioration Analysis</h2>
+        <p>Comparing baseline early trips vs recent performance with interactive visual trend charts.</p>
+      </div>
+
+      <!-- Trend Chart Box -->
+      <div class="chart-container glass-panel">
+        <h3>📊 Per-Vehicle Efficiency Trend Line (km/L over time)</h3>
+        <div class="chart-wrapper">
+          <canvas id="efficiency-chart"></canvas>
+        </div>
+      </div>
+
+      <div id="analytics-grid" class="analytics-cards-grid">
+        <!-- Injected via JS -->
+      </div>
+    </section>
+
+    <!-- TAB 4: VERIFICATION & AUDIT (TASK 5) -->
+    <section id="audit-tab" class="tab-content" role="tabpanel">
+      <div class="section-title">
+        <h2>Task 5: Hand-Calculated Verification & System Diagnostics</h2>
+        <p>Proving formula accuracy by hand-checking mathematical calculations directly against raw sample data.</p>
+      </div>
+
+      <!-- Interactive Math Playground -->
+      <div class="audit-playground glass-panel">
+        <h3>🧮 Interactive Efficiency Calculation Playground</h3>
+        <p>Select any record or test custom values to verify math live:</p>
+        <div class="playground-controls">
+          <div class="pg-field">
+            <label for="pg-record-select">Preset Record:</label>
+            <select id="pg-record-select">
+              <!-- Injected -->
+            </select>
+          </div>
+          <div class="pg-field">
+            <label for="pg-start-km">Start KM:</label>
+            <input type="number" id="pg-start-km" value="12000">
+          </div>
+          <div class="pg-field">
+            <label for="pg-end-km">End KM:</label>
+            <input type="number" id="pg-end-km" value="12150">
+          </div>
+          <div class="pg-field">
+            <label for="pg-fuel">Fuel (L):</label>
+            <input type="number" step="0.1" id="pg-fuel" value="12.5">
+          </div>
+        </div>
+
+        <div class="pg-result-box" id="pg-result-display">
+          <!-- Dynamic Playground Output -->
+        </div>
+      </div>
+
+      <div class="audit-grid">
+        <div class="audit-card glass-panel">
+          <h3>✍️ Manual Verification Proof</h3>
+          <div class="audit-box">
+            <p><strong>Sample Record Tested:</strong> TRIP-1001 (Vehicle: TN-45-A-1024)</p>
+            <hr>
+            <div class="calc-steps">
+              <div class="calc-step"><span>Start Odometer:</span> <strong>12,000 km</strong></div>
+              <div class="calc-step"><span>End Odometer:</span> <strong>12,150 km</strong></div>
+              <div class="calc-step highlight"><span>Calculated Distance:</span> <code>12,150 - 12,000 = 150 km</code></div>
+              <div class="calc-step"><span>Fuel Purchased:</span> <strong>12.50 Litres</strong></div>
+              <div class="calc-step highlight success-calc"><span>Efficiency Formula:</span> <code>150 km / 12.50 L = 12.00 km/L</code></div>
+            </div>
+            <p class="audit-match">✓ System UI output matches hand calculation exactly (12.00 km/L = 12.00 km/L).</p>
+          </div>
+        </div>
+
+        <div class="audit-card glass-panel">
+          <h3>⚠️ Handled Awkward Edge Cases Audit</h3>
+          <div class="awkward-list">
+            <div class="awkward-item">
+              <div class="awkward-title">1. Missing Fuel Value (TRIP-AWK-001)</div>
+              <p><code>fuel_litres: null</code>. System handles zero division gracefully, displaying <em>"Uncomputable / Missing Data"</em> rather than <code>NaN</code> or crashing.</p>
+            </div>
+            <div class="awkward-item">
+              <div class="awkward-title">2. Similar Driver & Vehicle Names</div>
+              <p>Driver <code>Raju Kumar</code> vs typo <code>Raju Kumarr</code>, Vehicle <code>TN-45-A-1024</code> vs <code>TN-45-A-1042</code>. Fuzzy search & strict filters isolate exact matches.</p>
+            </div>
+            <div class="awkward-item">
+              <div class="awkward-title">3. Orphan Fuel Record (TRIP-AWK-002)</div>
+              <p><code>distance: 0 km</code>, <code>fuel_litres: 45.0 L</code>. System flags as <em>"Orphan Entry / Zero Distance"</em> to alert transport in-charge of unlinked fuel purchases.</p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 5: SLIDE DECK (TASK 6) -->
+    <section id="slides-tab" class="tab-content" role="tabpanel">
+      <div class="section-title">
+        <h2>Task 6: Presentation Deck (`presentation.pdf`)</h2>
+        <p>Saved 7-slide executive presentation covering problem statement, non-technical solution summary, efficiency math, and future improvements.</p>
+      </div>
+
+      <div class="slides-action-bar glass-panel">
+        <div class="carousel-nav-group">
+          <button id="slide-prev-btn" class="btn-secondary">◀ Previous Slide</button>
+          <span id="slide-indicator" class="slide-indicator-text">Slide 1 of 7</span>
+          <button id="slide-next-btn" class="btn-secondary">Next Slide ▶</button>
+        </div>
+        <a href="presentation.pdf" download class="btn-primary">
+          📥 Download presentation.pdf
+        </a>
+        <span class="slides-status">PDF compiled & available in root directory</span>
+      </div>
+
+      <!-- Slide Deck Visual Preview -->
+      <div class="slides-preview-container" id="slides-container">
+        <!-- 7 Slide Mock Cards rendered dynamically -->
+      </div>
+    </section>
+
+    <!-- Detail Modal Drawer -->
+    <div id="detail-modal" class="modal-overlay hidden">
+      <div class="modal-card glass-panel">
+        <div class="modal-header">
+          <h3 id="modal-title">Trip Log Details</h3>
+          <button id="modal-close" class="btn-close">✕</button>
+        </div>
+        <div class="modal-body" id="modal-body">
+          <!-- Dynamic details -->
+        </div>
+      </div>
+    </div>
+
+    <!-- LOG NEW TRIP MODAL -->
+    <div id="add-trip-modal" class="modal-overlay hidden">
+      <div class="modal-card glass-panel modal-wide">
+        <div class="modal-header">
+          <h3>➕ Log New Panchayat Vehicle Trip</h3>
+          <button id="add-modal-close" class="btn-close">✕</button>
+        </div>
+        <form id="add-trip-form" class="modal-body">
+          <div class="form-grid">
+            <div class="form-group">
+              <label for="form-vehicle-no">Vehicle Registration No *</label>
+              <select id="form-vehicle-no" required>
+                <option value="TN-45-A-1024">TN-45-A-1024 (Eicher Tractor)</option>
+                <option value="TN-45-B-3001">TN-45-B-3001 (Water Tanker)</option>
+                <option value="TN-45-C-5002">TN-45-C-5002 (Mini Tipper Van)</option>
+                <option value="TN-45-D-7003">TN-45-D-7003 (Bolero Pickup)</option>
+                <option value="TN-45-E-9004">TN-45-E-9004 (Panchayat Bus)</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label for="form-trip-date">Trip Date *</label>
+              <input type="date" id="form-trip-date" required>
+            </div>
+            <div class="form-group">
+              <label for="form-driver">Assigned Driver Name *</label>
+              <input type="text" id="form-driver" placeholder="e.g. Raju Kumar" required>
+            </div>
+            <div class="form-group">
+              <label for="form-start-km">Start Odometer (km) *</label>
+              <input type="number" id="form-start-km" placeholder="e.g. 12500" required>
+            </div>
+            <div class="form-group">
+              <label for="form-end-km">End Odometer (km) *</label>
+              <input type="number" id="form-end-km" placeholder="e.g. 12650" required>
+            </div>
+            <div class="form-group">
+              <label for="form-fuel-litres">Fuel Purchased (Litres)</label>
+              <input type="number" step="0.1" id="form-fuel-litres" placeholder="e.g. 12.5 (leave empty if receipt missing)">
+            </div>
+            <div class="form-group full-width">
+              <label for="form-notes">Route & Diagnostic Notes</label>
+              <input type="text" id="form-notes" placeholder="e.g. Fertilizer distribution to Ward 4 panchayat farm">
+            </div>
+          </div>
+          <div class="form-actions">
+            <button type="button" id="add-modal-cancel" class="btn-secondary">Cancel</button>
+            <button type="submit" class="btn-primary">💾 Save & Compute Efficiency</button>
+          </div>
+        </form>
+      </div>
+    </div>
+
+    <!-- TOAST NOTIFICATION CONTAINER -->
+    <div id="toast-container" class="toast-container"></div>
+
+    <!-- Footer -->
+    <footer class="app-footer">
+      <p>Rural Transport Vehicle Trip and Fuel Log · SIH 2026 Internal Practical Assessment · Built with Vanilla HTML/CSS/JS + Three.js & Chart.js</p>
+    </footer>
+  </div>
+
+  <script src="src/app.js"></script>
+</body>
+</html>
