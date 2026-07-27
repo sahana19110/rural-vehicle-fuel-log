@@ -1,0 +1,7 @@
+{
+  "fuelPricePerLiter": 105.50,
+  "deteriorationThresholdPercent": 10.0,
+  "refreshIntervalMs": 5000,
+  "maintenanceNotice": "Routine Panchayat Fleet Maintenance Inspection Scheduled",
+  "themeMode": "dark"
+}

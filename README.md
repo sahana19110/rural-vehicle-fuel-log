@@ -101,5 +101,30 @@ To prove mathematical accuracy:
 
 ---
 
+## ⚡ SIH 2026 Level 2 - On-Spot Changes
+
+### Change 1 — Environment Variable Read at Startup (8 Marks)
+- **Setting Extracted:** `PANCHAYAT_NAME`
+- **Implementation:** Container startup script (`docker-entrypoint.sh`) extracts `PANCHAYAT_NAME` from runtime environment variables at container boot and injects it into `env-config.js` prior to starting Nginx.
+- **Verification Command:**
+  ```bash
+  docker build -t rural-fuel-log .
+  docker run -d -p 8080:80 -e PANCHAYAT_NAME="Thanjavur District Panchayat Central" --name level2-q1 rural-fuel-log
+  ```
+- **Result:** Accessing `http://localhost:8080` displays `PANCHAYAT_NAME = "Thanjavur District Panchayat Central"` in the app header and Level 2 status banner at startup.
+
+### Change 2 — Mounted Configuration Change without Image Rebuild (12 Marks)
+- **Setting Extracted:** Mounted `config.json` containing `fuelPricePerLiter`, `deteriorationThresholdPercent`, and `maintenanceNotice`.
+- **Implementation:** The application fetches `config.json` at runtime. Updating `config.json` on the host system or container volume immediately updates calculations live **WITHOUT rebuilding the Docker image**.
+- **Verification Command:**
+  ```bash
+  # Run container with volume-mounted config.json
+  docker run -d -p 8080:80 -v ${PWD}/config.json:/usr/share/nginx/html/config.json -e PANCHAYAT_NAME="Madurai Block" --name level2-q2 rural-fuel-log
+  ```
+- **Live Test:** Edit `"fuelPricePerLiter": 120.00` in `config.json` and refresh or click **"🔄 Reload Runtime Config"**. Fleet fuel cost metrics recalculate instantly without an image rebuild!
+
+
+---
+
 ## 📄 Saved Slide Deck
 The 7-slide PDF presentation is pre-compiled in the repository root as `presentation.pdf`. You can view or download it directly from the dashboard or repository.

@@ -24,8 +24,16 @@ RUN rm -rf /usr/share/nginx/html/*
 # Copy built application & static assets from builder stage
 COPY --from=builder /app /usr/share/nginx/html
 
+# Copy entrypoint script for Level 2 Change 1 (Environment variable injection at container startup)
+COPY docker-entrypoint.sh /docker-entrypoint.sh
+RUN chmod +x /docker-entrypoint.sh
+
 # Expose default HTTP port
 EXPOSE 80
 
+# Configure entrypoint for Level 2 Change 1 startup env var processing
+ENTRYPOINT ["/docker-entrypoint.sh"]
+
 # Run nginx in foreground
 CMD ["nginx", "-g", "daemon off;"]
+

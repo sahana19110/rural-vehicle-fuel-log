@@ -19,17 +19,83 @@ let frameCount = 0;
 let fps = 60;
 let dataRefreshTimer = null;
 
+// Level 2 On-Spot Changes State
+let runtimeConfig = {
+  fuelPricePerLiter: 105.50,
+  deteriorationThresholdPercent: 10.0,
+  refreshIntervalMs: 5000,
+  maintenanceNotice: "Routine Panchayat Fleet Maintenance Inspection Scheduled"
+};
+
+let startupEnvConfig = {
+  panchayatName: "Ramanathapuram Panchayat Union"
+};
+
 // Initialize Application
 document.addEventListener('DOMContentLoaded', () => {
+  initStartupEnvConfig();
+  fetchRuntimeConfig();
   initTabs();
   loadData();
   setupEventListeners();
 
-  // Task 4 Requirement: Load data once and refresh on an interval (5s)
+  // Task 4 Requirement: Load data once and refresh on an interval
+  const intervalMs = runtimeConfig.refreshIntervalMs || 5000;
   dataRefreshTimer = setInterval(() => {
     refreshDataInterval();
-  }, 5000);
+  }, intervalMs);
 });
+
+/**
+ * Level 2 - Change 1: Read Environment Variable loaded at Container Startup
+ */
+function initStartupEnvConfig() {
+  if (window.ENV_CONFIG && window.ENV_CONFIG.PANCHAYAT_NAME) {
+    startupEnvConfig.panchayatName = window.ENV_CONFIG.PANCHAYAT_NAME;
+  }
+  
+  const change1El = document.getElementById('level2-change1-val');
+  if (change1El) {
+    change1El.textContent = `"${startupEnvConfig.panchayatName}" (Read at boot)`;
+  }
+  
+  const subtitleEl = document.querySelector('.header-branding p.subtitle');
+  if (subtitleEl) {
+    subtitleEl.textContent = `${startupEnvConfig.panchayatName} Fleet Management & Early Warning System`;
+  }
+  
+  console.log(`[LEVEL 2 - CHANGE 1] Environment Variable loaded at startup: PANCHAYAT_NAME = "${startupEnvConfig.panchayatName}"`);
+}
+
+/**
+ * Level 2 - Change 2: Load Mounted Runtime Configuration without Image Rebuild
+ */
+async function fetchRuntimeConfig() {
+  try {
+    const res = await fetch(`config.json?cacheBust=${Date.now()}`);
+    if (res.ok) {
+      const data = await res.json();
+      runtimeConfig = { ...runtimeConfig, ...data };
+      console.log('[LEVEL 2 - CHANGE 2] Mounted Runtime Config loaded live (No Image Rebuild Needed):', runtimeConfig);
+      updateLevel2UI();
+      if (allTrips.length > 0) {
+        calculateVehicleAnalytics();
+      }
+    }
+  } catch (err) {
+    console.warn('[LEVEL 2 - CHANGE 2] Could not fetch config.json, using defaults:', err);
+  }
+}
+
+function updateLevel2UI() {
+  const fuelEl = document.getElementById('level2-change2-fuel');
+  const threshEl = document.getElementById('level2-change2-thresh');
+  const noticeEl = document.getElementById('level2-maintenance-notice');
+
+  if (fuelEl) fuelEl.textContent = `₹${parseFloat(runtimeConfig.fuelPricePerLiter).toFixed(2)}/L`;
+  if (threshEl) threshEl.textContent = `${parseFloat(runtimeConfig.deteriorationThresholdPercent).toFixed(1)}%`;
+  if (noticeEl) noticeEl.textContent = runtimeConfig.maintenanceNotice || "Panchayat Fleet Operations Active";
+}
 
 // Tab Navigation Setup
 function initTabs() {
@@ -130,7 +196,8 @@ function calculateVehicleAnalytics() {
         deteriorationDropPercent = Math.max(0, ((baselineEff - recentEff) / baselineEff) * 100);
       }
 
-      if (deteriorationDropPercent >= 10.0) {
+      const activeThreshold = parseFloat(runtimeConfig.deteriorationThresholdPercent) || 10.0;
+      if (deteriorationDropPercent >= activeThreshold) {
         isDeteriorated = true;
       }
     }
@@ -241,6 +308,14 @@ function setupEventListeners() {
     updatePillState('reset', 'ALL');
     applyFilters();
   });
+
+  const reloadConfigBtn = document.getElementById('reload-runtime-config-btn');
+  if (reloadConfigBtn) {
+    reloadConfigBtn.addEventListener('click', async () => {
+      await fetchRuntimeConfig();
+      showToast('🔄 Mounted config.json reloaded dynamically! (No Image Rebuild Needed)', 'info');
+    });
+  }
 
   // Quick Pills Handler
   document.querySelectorAll('.pill-btn').forEach(pill => {
